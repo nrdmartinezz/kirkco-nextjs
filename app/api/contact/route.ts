@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { site } from '@/config/site';
 import { clientIp, notifyBlockedLead, notifyLead, requestOrigin, requestPageUrl } from '@/lib/lead-mail';
 import { findQuotedProduct, getProducts } from '@/lib/products';
-import { isPublicEmail } from '@/lib/public-email';
+import { spamBlockReason } from '@/lib/spam-lists';
 import { parseQuoteCompany, parseSubmittedQuoteLines } from '@/lib/quote';
 import { supabaseAdmin } from '@/lib/supabase';
 
@@ -13,6 +13,14 @@ type FormType = (typeof formTypes)[number];
 function text(value: unknown, max: number) {
   if (typeof value !== 'string') return '';
   return value.trim().slice(0, max);
+}
+
+function companyName(record: Record<string, unknown>) {
+  const payload = record.payload;
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return '';
+  const company = (payload as Record<string, unknown>).company;
+  if (!company || typeof company !== 'object' || Array.isArray(company)) return '';
+  return text((company as Record<string, unknown>).name, 200);
 }
 
 function isFormType(value: string): value is FormType {
@@ -105,7 +113,7 @@ export async function POST(request: Request) {
     if (verdict === 'failed') return invalid('Verification failed');
   }
 
-  const blocked = isPublicEmail(email);
+  const blocked = spamBlockReason({ email, name, phone, message, company: companyName(record) });
   let payload: Record<string, unknown> = {};
   if (blocked) {
     const submitted = record.payload;
@@ -113,7 +121,7 @@ export async function POST(request: Request) {
       submitted && typeof submitted === 'object' && !Array.isArray(submitted)
         ? (submitted as Record<string, unknown>)
         : {};
-    payload = { ...raw, blocked: 'public-email' };
+    payload = { ...raw, blocked };
   } else if (formType === 'quote') {
     let parsed;
     try {

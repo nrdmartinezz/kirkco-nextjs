@@ -16,6 +16,9 @@ const nextConfig = {
   experimental: {
     agentUpgrade: 'security',
   },
+  outputFileTracingIncludes: {
+    '/api/contact': ['./src/content/spam/**/*'],
+  },
   async redirects() {
     const rules = [
       { source: '/contact-us', destination: '/contact', permanent: true },

@@ -106,9 +106,9 @@ not, with a short message safe to show in the form.
 
 ### Public email domains
 
-After the name, email, and message checks, the handler verifies reCAPTCHA when `recaptchaSiteKey` is set. A failed check returns `400` and stores nothing, including for a public mailbox. Then the handler compares the mailbox domain with `src/lib/public-email.ts`. A match still returns `200` with `{ ok: true }`, so the visitor goes to `/thank-you` and cannot tell the address was filtered. The quote parser does not run, so a missing company, a bad address, or an unknown product still stores the row.
+After the name, email, and message checks, the handler verifies reCAPTCHA when `recaptchaSiteKey` is set. A failed check returns `400` and stores nothing, including for a public mailbox. Then the handler reads `src/content/spam/`. `domains.txt` is one mailbox domain per line. `keywords.txt` is a case-insensitive substring of the name, email, phone, message, or company. `tokens.txt` is a whole word in those same fields (`seo` matches `seo`, not `season`). Blank lines and lines starting with `#` are ignored. A match still returns `200` with `{ ok: true }`, so the visitor goes to `/thank-you` and cannot tell the address was filtered. The quote parser does not run, so a missing company, a bad address, or an unknown product still stores the row.
 
-The insert uses the submitted `form_type` and the same columns as an accepted lead. `payload.blocked` is `"public-email"`. When the request `payload` is an object, its fields are kept, including the company, address, and line titles the browser sent. The `submissions` check constraint stays `contact`, `quote`, and `request-a-quote`.
+The insert uses the submitted `form_type` and the same columns as an accepted lead. `payload.blocked` is `"public-email"`, `"spam-keyword"`, or `"spam-token"`. When the request `payload` is an object, its fields are kept, including the company, address, and line titles the browser sent. The `submissions` check constraint stays `contact`, `quote`, and `request-a-quote`.
 
 The row is stored before mail. An insert error is `500` and sends nothing. A mail failure leaves the row and still returns `{ ok: true }`. Do not log message bodies.
 
@@ -204,6 +204,6 @@ submit also sends the staff notification. Do not log message bodies.
 | "Verification failed"           | Secret mismatch, or the domain is not on the reCAPTCHA key |
 | No row in `submissions`         | Migration not applied, or the honeypot field was filled  |
 | Row saved, no inbox mail        | One of `SENDGRID_API_KEY`, `NOTIFY_TO`, or `FROM_EMAIL` is unset, or `FROM_EMAIL` is not a verified SendGrid sender. Host logs say `SendGrid notification failed` |
-| Public email reaches `/thank-you` | Expected. The row is stored with `payload.blocked` of `public-email`. The visitor is not emailed, and `NOTIFY_TO` is not |
+| Public email or a listed keyword or token reaches `/thank-you` | Expected. The row is stored with `payload.blocked` of `public-email`, `spam-keyword`, or `spam-token`. The visitor is not emailed, and `NOTIFY_TO` is not |
 | Spam row saved, no `SPAM:` mail | `NOTIFY_BCC` is unset, lists only `NOTIFY_TO`, or `SENDGRID_API_KEY` / `FROM_EMAIL` is missing. A SendGrid rejection logs `SendGrid spam failed` |
 | 500 on submit                   | Uncaught throw in the Route Handler — read the host logs  |
