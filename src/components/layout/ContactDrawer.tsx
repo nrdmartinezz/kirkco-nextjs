@@ -4,7 +4,9 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { MessageCircle, Minus, Plus, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { HoneypotFields } from '@/components/forms/HoneypotFields';
 import { LeadForm } from '@/components/forms/LeadForm';
+import { formTokenError, useFormToken } from '@/components/forms/useFormToken';
 import { Button } from '@/components/ui/Button';
 import { useQuote } from '@/components/quote/QuoteProvider';
 import { site } from '@/config/site';
@@ -152,10 +154,10 @@ export function ContactDrawer() {
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto p-4">
             <div id={contactPanelId} role="tabpanel" aria-labelledby={contactTabId} hidden={panel !== 'contact'}>
-              <LeadForm formType="contact" />
+              <LeadForm formType="contact" active={open && panel === 'contact'} />
             </div>
             <div id={quotePanelId} role="tabpanel" aria-labelledby={quoteTabId} hidden={panel !== 'quote'}>
-              <QuotePanel />
+              <QuotePanel active={open && panel === 'quote'} />
             </div>
           </div>
         </div>
@@ -175,8 +177,9 @@ export function ContactDrawer() {
   );
 }
 
-function QuotePanel() {
+function QuotePanel({ active }: { active: boolean }) {
   const router = useRouter();
+  const { token: formToken, failure: tokenFailure } = useFormToken('quote', active);
   const { lines, ready, setQty, setNotes, remove, clear } = useQuote();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -195,6 +198,12 @@ function QuotePanel() {
       return;
     }
 
+    const tokenError = formTokenError(formToken, tokenFailure);
+    if (tokenError) {
+      setError(tokenError);
+      return;
+    }
+
     setError(null);
     setPending(true);
 
@@ -210,7 +219,9 @@ function QuotePanel() {
           phone: data.get('phone'),
           message: data.get('message'),
           recaptcha,
-          _gotcha: data.get('_gotcha'),
+          form_token: formToken,
+          company_website: data.get('company_website'),
+          department: data.get('department'),
           payload: {
             lines: lines.map((line) => ({
               slug: line.slug,
@@ -315,12 +326,7 @@ function QuotePanel() {
       )}
 
       <form onSubmit={onSubmit} className="relative flex flex-col gap-4">
-        <div className="absolute left-[-9999px] h-0 overflow-hidden" aria-hidden="true">
-          <label>
-            Leave this field empty
-            <input name="_gotcha" tabIndex={-1} autoComplete="off" />
-          </label>
-        </div>
+        <HoneypotFields />
         <Field label="Name">
           <input name="name" required autoComplete="name" className={fieldClass} />
         </Field>

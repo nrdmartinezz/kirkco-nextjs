@@ -19,6 +19,7 @@ export type LeadNotice = {
   ip: string;
   origin: string;
   pageUrl: string;
+  score?: number;
 };
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -301,6 +302,10 @@ function confirmationSubject(lead: LeadNotice) {
   return lead.formType === 'contact' ? 'We received your message' : 'We received your quote request';
 }
 
+function stripLinks(value: string) {
+  return value.replace(/https?:\/\/\S+|www\.\S+/gi, '[link removed]');
+}
+
 function confirmationRecap(lead: LeadNotice) {
   const { quote } = leadDetails(lead);
   const lines: string[] = [];
@@ -314,7 +319,7 @@ function confirmationRecap(lead: LeadNotice) {
     }
   }
   if (lead.message.trim()) lines.push('', 'Your message:', lead.message.trim());
-  return lines;
+  return lines.map(stripLinks);
 }
 
 function confirmationText(lead: LeadNotice, stamp: { date: string; time: string }) {
@@ -397,6 +402,8 @@ export async function notifyLead(lead: LeadNotice) {
   } catch (error) {
     mailFailure(error, 'notification');
   }
+
+  if (typeof lead.score === 'number' && lead.score < 0.7) return;
 
   try {
     await sgMail.send({

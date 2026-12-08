@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Minus, Plus, Search, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { HoneypotFields } from '@/components/forms/HoneypotFields';
+import { formTokenError, useFormToken } from '@/components/forms/useFormToken';
 import { Button } from '@/components/ui/Button';
 import { Heading } from '@/components/ui/Heading';
 import { site } from '@/config/site';
@@ -24,6 +26,7 @@ type QuoteBuilderProps = {
 
 export function QuoteBuilder({ catalog, initialProductSlug }: QuoteBuilderProps) {
   const router = useRouter();
+  const { token: formToken, failure: tokenFailure } = useFormToken('quote', true);
   const { lines, ready, add, addIfMissing, setQty, setNotes, remove, clear } = useQuote();
   const addedDeepLink = useRef(false);
   const canLoadMore = useRef(true);
@@ -76,6 +79,12 @@ export function QuoteBuilder({ catalog, initialProductSlug }: QuoteBuilderProps)
       return;
     }
 
+    const tokenError = formTokenError(formToken, tokenFailure);
+    if (tokenError) {
+      setError(tokenError);
+      return;
+    }
+
     setError(null);
     setPending(true);
 
@@ -91,7 +100,9 @@ export function QuoteBuilder({ catalog, initialProductSlug }: QuoteBuilderProps)
           phone: data.get('phone'),
           message: data.get('message'),
           recaptcha,
-          _gotcha: data.get('_gotcha'),
+          form_token: formToken,
+          company_website: data.get('company_website'),
+          department: data.get('department'),
           payload: {
             lines: lines.map((line) => ({
               slug: line.slug,
@@ -252,12 +263,7 @@ export function QuoteBuilder({ catalog, initialProductSlug }: QuoteBuilderProps)
         </Heading>
         {site.formEndpoint ? (
           <form onSubmit={onSubmit} className="relative mt-4 flex flex-col gap-4">
-            <div className="absolute left-[-9999px] h-0 overflow-hidden" aria-hidden="true">
-              <label>
-                Leave this field empty
-                <input name="_gotcha" tabIndex={-1} autoComplete="off" />
-              </label>
-            </div>
+            <HoneypotFields />
             <label className="text-brand-700 text-sm font-semibold">
               Name
               <input name="name" required autoComplete="name" className={fieldClass} />

@@ -1,26 +1,6 @@
-# One mailbox domain per line. A match is stored and mailed as SPAM.
-gmail.com
-googlemail.com
-yahoo.com
-ymail.com
-rocketmail.com
-yahoo.co.uk
-yahoo.ca
-hotmail.com
-outlook.com
-live.com
-msn.com
-hotmail.co.uk
-aol.com
-icloud.com
-me.com
-mac.com
-proton.me
-protonmail.com
-gmx.com
-gmx.net
-mail.com
-# Disposable / throwaway domains (public providers excluded via trusted-email-domains.txt).
+# Disposable / throwaway domains. A match is acknowledged and not stored.
+# Trusted providers in trusted-domains.txt are never treated as disposable.
+# One domain per line. Lines starting with # are ignored.
 0-00.usa.cc
 0-30-24.com
 0-attorney.com

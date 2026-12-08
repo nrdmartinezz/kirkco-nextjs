@@ -47,6 +47,7 @@ and do not put them in `site.ts`.
 | `SUPABASE_URL` | Project URL |
 | `SUPABASE_ANON_KEY` | Content reads. Row level security allows `select` only |
 | `SUPABASE_SERVICE_ROLE_KEY` | Seed script and form inserts. Bypasses row level security |
+| `FORM_TOKEN_SECRET` | Required for every form submit. Generate it; see `docs/FORMS-AND-EMAIL.md` |
 
 Apply these files in the Supabase SQL editor, in order, then seed from the JSON
 and equipment content already in the repo:
@@ -66,14 +67,17 @@ without another deploy. A new product slug renders on the first request.
 to exist on Vercel before that build. Images stay in `public/`. A new photo
 still needs a deploy.
 
-Form submissions are inserted with the service role key. Mail env vars in
-`docs/FORMS-AND-EMAIL.md` are not required for the row to be stored.
+Form submissions are inserted with the service role key. `FORM_TOKEN_SECRET`
+must be set or the form returns "Form is temporarily unavailable" and stores
+nothing. Mail env vars in `docs/FORMS-AND-EMAIL.md` are not required for the
+row to be stored.
 
 ## First-time setup
 
 1. Create the Vercel project from this Git repo.
 2. Issue TLS before the site is public. Do not ship an HTTP origin in `site.url`.
-3. Set the three Supabase env vars above. Analytics IDs are not env vars — they
+3. Set the three Supabase env vars above, and `FORM_TOKEN_SECRET` from
+   `docs/FORMS-AND-EMAIL.md`. Analytics IDs are not env vars — they
    live in `site.ts`, and blank means that vendor is omitted from the page.
 4. `site.url` is already `https://kirkcocorp.com`. Confirm the business NAP in
    `site.ts` before the first production build.

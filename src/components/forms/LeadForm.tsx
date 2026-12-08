@@ -5,16 +5,20 @@ import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/Button';
 import { site } from '@/config/site';
 import { recaptchaToken } from '@/lib/recaptcha';
+import { HoneypotFields } from './HoneypotFields';
+import { formTokenError, useFormToken } from './useFormToken';
 
 type LeadFormProps = {
   formType: 'contact' | 'quote' | 'request-a-quote';
+  active?: boolean;
 };
 
 const fieldClass =
   'border-line-base bg-surface-base text-ink-base mt-1 w-full rounded-md border px-3 py-2 font-normal';
 
-export function LeadForm({ formType }: LeadFormProps) {
+export function LeadForm({ formType, active = true }: LeadFormProps) {
   const router = useRouter();
+  const { token: formToken, failure: tokenFailure } = useFormToken(formType, active);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -23,6 +27,12 @@ export function LeadForm({ formType }: LeadFormProps) {
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
+    const tokenError = formTokenError(formToken, tokenFailure);
+    if (tokenError) {
+      setError(tokenError);
+      return;
+    }
+
     setError(null);
     setPending(true);
 
@@ -38,7 +48,9 @@ export function LeadForm({ formType }: LeadFormProps) {
           phone: data.get('phone'),
           message: data.get('message'),
           recaptcha,
-          _gotcha: data.get('_gotcha'),
+          form_token: formToken,
+          company_website: data.get('company_website'),
+          department: data.get('department'),
         }),
       });
       const payload = (await response.json().catch(() => null)) as { ok?: boolean; message?: string } | null;
@@ -56,12 +68,7 @@ export function LeadForm({ formType }: LeadFormProps) {
 
   return (
     <form onSubmit={onSubmit} className="relative mt-8 flex w-full flex-col gap-4">
-      <div className="absolute left-[-9999px] h-0 overflow-hidden" aria-hidden="true">
-        <label>
-          Leave this field empty
-          <input name="_gotcha" tabIndex={-1} autoComplete="off" />
-        </label>
-      </div>
+      <HoneypotFields />
       <label className="text-brand-700 text-sm font-semibold">
         Name
         <input name="name" required autoComplete="name" className={fieldClass} />

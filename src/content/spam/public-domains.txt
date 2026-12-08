@@ -1,0 +1,23 @@
+# Consumer mailbox providers. A match is stored and mailed as SPAM.
+# One domain per line. Lines starting with # are ignored.
+gmail.com
+googlemail.com
+yahoo.com
+ymail.com
+rocketmail.com
+yahoo.co.uk
+yahoo.ca
+hotmail.com
+outlook.com
+live.com
+msn.com
+hotmail.co.uk
+aol.com
+icloud.com
+me.com
+mac.com
+proton.me
+protonmail.com
+gmx.com
+gmx.net
+mail.com

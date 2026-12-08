@@ -11,9 +11,11 @@ exist so a project can turn a form on without inventing new config fields.
 
 ```
 Browser form
+  → signed form token minted when the form is visible
   → reCAPTCHA v3 token attached (client), when a site key is set
   → POST to the Route Handler (JSON)
-  → honeypot + reCAPTCHA verified (server)
+  → honeypots, form token, and reCAPTCHA verified (server)
+  → keyword, token, disposable-domain, and link-density matches return success and store nothing
   → row inserted in Supabase `submissions`
   → staff notification via the SendGrid API, when mail env is complete
   → redirect to /thank-you
@@ -38,6 +40,7 @@ lead or change the thank-you response. A public mailbox domain is described unde
 | `SUPABASE_URL`       | Supabase project URL. See `docs/HOSTING.md`  |
 | `SUPABASE_SERVICE_ROLE_KEY` | Inserts the submission row. Server only |
 | `RECAPTCHA_SECRET`   | Google reCAPTCHA v3 secret. Later, with the site key |
+| `FORM_TOKEN_SECRET`  | HMAC secret for the form time token. Required whenever forms are on. You generate it. See "Form token secret" below |
 | `SENDGRID_API_KEY`   | SendGrid Web API key. Server only            |
 | `NOTIFY_TO`          | Inbox that receives accepted lead notifications. Public-email rejects are not sent here |
 | `NOTIFY_BCC`         | Optional. On an accepted lead, comma-separated blind copies hidden from `NOTIFY_TO`. On a public-email reject, these addresses are the To recipients |
@@ -70,7 +73,9 @@ Expected JSON body:
 | `message`    | contact / `request-a-quote`: yes. `quote`: no (store `''` when empty) |
 | `payload`    | `quote`: yes | See quote payload below. Other types store `{}`. |
 | `recaptcha`  | when on  | Token from the v3 widget                   |
-| `_gotcha`    | no       | Honeypot. Any value is a bot               |
+| `form_token` | yes      | HMAC from `GET /api/form-token`. Missing, tampered, or expired asks the visitor to refresh. Under 2 seconds asks them to wait |
+| `company_website` | no  | Honeypot, positioned off-screen. Any value is a bot |
+| `department` | no       | Honeypot, `hidden` and `display: none`. Any value is a bot |
 
 ### Quote payload
 
@@ -101,20 +106,31 @@ Expected JSON body:
 
 Return `200` with `{ ok: true }` on success so the client can navigate to
 `/thank-you`. Return `400` for validation and `503` when the service role key
-is missing, or when the reCAPTCHA site key is set and `RECAPTCHA_SECRET` is
-not, with a short message safe to show in the form.
+is missing, when `FORM_TOKEN_SECRET` is missing, or when the reCAPTCHA site key
+is set and `RECAPTCHA_SECRET` is not, with a short message safe to show in the form.
 
-### Public email domains
+### Spam lists
 
-After the name, email, and message checks, the handler verifies reCAPTCHA when `recaptchaSiteKey` is set. A failed check returns `400` and stores nothing, including for a public mailbox. Then the handler reads `src/content/spam/`. `domains.txt` is one mailbox domain per line. `keywords.txt` is a case-insensitive substring of the name, email, phone, message, or company. `tokens.txt` is a whole word in those same fields (`seo` matches `seo`, not `season`). Blank lines and lines starting with `#` are ignored. A match still returns `200` with `{ ok: true }`, so the visitor goes to `/thank-you` and cannot tell the address was filtered. The quote parser does not run, so a missing company, a bad address, or an unknown product still stores the row.
+After the name, email, and message checks, the handler checks the form token, then verifies reCAPTCHA when `recaptchaSiteKey` is set. A failed check returns `400` or `503` and stores nothing, including for a public mailbox. Bodies larger than 32KB are rejected before JSON parse when `Content-Length` is present.
 
-The insert uses the submitted `form_type` and the same columns as an accepted lead. `payload.blocked` is `"public-email"`, `"spam-keyword"`, or `"spam-token"`. When the request `payload` is an object, its fields are kept, including the company, address, and line titles the browser sent. The `submissions` check constraint stays `contact`, `quote`, and `request-a-quote`.
+The handler then reads `src/content/spam/`. Blank lines and lines starting with `#` are ignored.
+
+- `public-domains.txt` is one consumer mailbox domain per line (`gmail.com`, `outlook.com`, and the rest of that short list). A match still returns `200` with `{ ok: true }`. The quote parser does not run. The row is stored with `payload.blocked` of `"public-email"`, the visitor is not emailed, and `NOTIFY_BCC` receives the `SPAM:` notice.
+- `trusted-domains.txt` is an exclusion list (consumer hosts plus ISP and business mail such as Comcast, Zoho, and Fastmail). A trusted domain is never treated as disposable. Hosts on this list that are not in `public-domains.txt` are normal leads and go to `NOTIFY_TO`.
+- `domains.txt` is disposable domains only. A match returns `200` with `{ ok: true }` and stores nothing.
+- `keywords.txt` is a case-insensitive substring of the contact message and quote line notes. Phrases are pitches aimed at Kirkco (website, ranking, domain, facility, or inbox). Do not add a bare product or trade word. A buyer describing their own plant, including "we offer janitorial services and need a dispensing system", is a lead.
+- `tokens.txt` is a whole word in the message and quote notes after light de-obfuscation (`v1agra` and `v.i.a.g.r.a` match `viagra`). Name, email, phone, and company are not scanned.
+- Three or more `http://`, `https://`, or `www.` links in the message and quote notes are dropped the same way.
+
+A keyword, token, disposable-domain, or link-density match logs `form-spam` with the reason, form type, and mailbox domain. It does not log the message body. It does not insert a row and does not send mail.
+
+The public-email insert uses the submitted `form_type` and the same columns as an accepted lead. When the request `payload` is an object, its fields are kept, including the company, address, and line titles the browser sent. The `submissions` check constraint stays `contact`, `quote`, and `request-a-quote`.
 
 The row is stored before mail. An insert error is `500` and sends nothing. A mail failure leaves the row and still returns `{ ok: true }`. Do not log message bodies.
 
 That notice does not call `notifyLead`. Each address in `NOTIFY_BCC` is placed in To, except `NOTIFY_TO` when it is also listed there. The message has no BCC header. If that To list is empty, or `SENDGRID_API_KEY` or `FROM_EMAIL` is missing, skip the send. The visitor gets no confirmation. Reply-To is the public sales address (`site.business.email`), not the submitter. The subject is `SPAM: ` plus the normal subject: `Contact from {who}` for contact, and `Quote Request from {who}` for quote and `request-a-quote`. `{who}` is company, then name, then email. The body is the staff card. Quote lines use the titles on the stored payload, because the catalog lookup is skipped.
 
-Accepted leads still go to `NOTIFY_TO`, with `NOTIFY_BCC` as BCC, plus the visitor confirmation.
+Accepted leads still go to `NOTIFY_TO`, with `NOTIFY_BCC` as BCC, plus the visitor confirmation. The confirmation replaces `http` and `www.` URLs with `[link removed]`. Staff mail keeps those URLs. When reCAPTCHA returns a score under `0.7`, staff mail is still sent and the visitor confirmation is skipped. When reCAPTCHA is not configured, both messages are sent.
 
 ## Per-form settings
 
@@ -127,7 +143,10 @@ Reply-To on the staff message is the submitter. The same submit also sends a
 confirmation to the submitter, with their name, what they sent, `site.name`,
 and the public phone. Reply-To on that confirmation is the public sales
 address. A public-email reject is the exception: it is stored, the visitor is
-not emailed, and the `SPAM:` notice goes to `NOTIFY_BCC` as To. A mail failure
+not emailed, and the `SPAM:` notice goes to `NOTIFY_BCC` as To. Keyword, token,
+disposable-domain, and link-density matches are not stored and are not mailed.
+The visitor confirmation omits raw URLs, and it is skipped when the reCAPTCHA
+score is under `0.7`. A mail failure
 does not drop the lead. Use inline CSS. Do not log message bodies.
 
 ## Form surfaces
@@ -144,10 +163,44 @@ navigation to the API route. On `{ ok: true }`, `router.push('/thank-you')`.
 ### Adding a new form
 
 1. Build the form on its page. `action` is not enough — post JSON to `site.formEndpoint`.
-2. Include a visually hidden `_gotcha` field with `tabIndex={-1}` and `autoComplete="off"`.
-3. Handle `form_type` in the Route Handler.
-4. Add a `/thank-you` query or a dedicated thank-you route only if the confirmation
+2. Include `company_website` off-screen (`tabIndex={-1}`, `autoComplete="off"`) and `department` with the `hidden` attribute and `display: none`.
+3. Mint a `form_token` from `GET /api/form-token?form=` when the form is visible, and send it with the JSON body. The drawer mints only for the open panel.
+4. Handle `form_type` in the Route Handler.
+5. Add a `/thank-you` query or a dedicated thank-you route only if the confirmation
    copy must differ. The shared page is the default.
+
+## Form token secret
+
+`FORM_TOKEN_SECRET` is not a vendor key. There is nothing to register. You generate
+a random string and store it as a server env var. The browser asks `/api/form-token`
+for a signed timestamp when a form is visible, and `/api/contact` checks that
+signature before it stores a lead. Without this secret, both routes return
+"Form is temporarily unavailable" and the lead is not stored.
+
+Generate one value per environment (local, Preview, Production). They do not
+have to match. Do not reuse `RECAPTCHA_SECRET`, and do not prefix the name with
+`NEXT_PUBLIC_`. A token minted in one environment will not verify in another.
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+```
+
+**Local.** Put the line in `.env.local` at the repo root. The file is gitignored.
+
+```bash
+FORM_TOKEN_SECRET=the-generated-value
+```
+
+Restart `npm run dev` after saving. Next.js reads `.env.local` at startup.
+
+**Vercel.** Open the project, then Settings, then Environment Variables. Add
+`FORM_TOKEN_SECRET` for Production. Add it for Preview as well when a preview
+URL should accept form submits. Paste the generated value. Save, then redeploy.
+A variable added after the current deployment does not apply until the next
+deploy. Do not put the value in `site.ts` or in git.
+
+Changing the value signs out every form already open in a browser. The visitor
+refreshes and submits again. Rows already in `submissions` are unchanged.
 
 ## reCAPTCHA
 
@@ -158,7 +211,11 @@ Add the production domain, and `localhost` while you are testing.
 - **Secret key** → `RECAPTCHA_SECRET` in the host env
 
 Verify server-side. Reject scores under `0.5` unless a project writes down a
-different threshold next to the check. Do not ship the secret to the client.
+different threshold next to the check. Also require `hostname` to match `site.url`
+and `action` to match the form (`contact`, `quote`, or `request_a_quote`). Send
+the client IP as `remoteip`. On failure, log the score, action, hostname, and
+Google error codes. Do not log the message, name, or email. A score under `0.7`
+still accepts the lead and skips the visitor confirmation. Do not ship the secret to the client.
 
 ## Local testing
 
@@ -166,7 +223,9 @@ different threshold next to the check. Do not ship the secret to the client.
 npm run dev
 ```
 
-Fill `.env.local` with the Supabase vars from `docs/HOSTING.md`. `formEndpoint` is
+Fill `.env.local` with the Supabase vars from `docs/HOSTING.md`. Generate
+`FORM_TOKEN_SECRET` as described under "Form token secret" and restart the dev
+server. `formEndpoint` is
 `/api/contact`. Submit on `http://localhost:3000/contact` and `/quote` (add at
 least one product on the quote builder), and confirm the redirect to `/thank-you`
 plus a row in `submissions`. `/request-a-quote` should land on `/quote`.
@@ -178,7 +237,8 @@ submit also sends the staff notification. Do not log message bodies.
 
 1. Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` on the host. Apply the
    migration in `docs/HOSTING.md` first.
-2. Set `formEndpoint` to `/api/contact`. Leave `recaptchaSiteKey` blank until
+2. Set `formEndpoint` to `/api/contact`. Generate `FORM_TOKEN_SECRET`, set it on
+   the host for Production, and redeploy. Leave `recaptchaSiteKey` blank until
    `RECAPTCHA_SECRET` is set.
 3. Submit each form on the live origin. Confirm a row appears in `submissions`
    and that `/thank-you` is what the visitor sees.
@@ -190,8 +250,9 @@ submit also sends the staff notification. Do not log message bodies.
 ## Security
 
 - Secrets never ship in git or in `site.ts`.
-- Honeypot `_gotcha` — bots get `{ ok: true }` and no row.
-- reCAPTCHA v3 is verified server-side when a secret is configured. If the site
+- Honeypots `company_website` and `department` — bots get `{ ok: true }` and no row.
+- `FORM_TOKEN_SECRET` signs the form token. If it is missing, fail closed (503) and do not insert.
+- reCAPTCHA v3 is verified server-side when a secret is configured, including hostname and action. If the site
   key is set and the secret is missing, fail closed (503), do not insert.
 - Do not reflect the submitted message back onto a public page.
 
@@ -200,10 +261,14 @@ submit also sends the staff notification. Do not log message bodies.
 | Symptom                         | Likely cause                                              |
 | ------------------------------- | --------------------------------------------------------- |
 | Form never appears              | `formEndpoint` is still blank                            |
-| "Form is temporarily unavailable" | `SUPABASE_SERVICE_ROLE_KEY` missing, or site key set without `RECAPTCHA_SECRET` |
-| "Verification failed"           | Secret mismatch, or the domain is not on the reCAPTCHA key |
-| No row in `submissions`         | Migration not applied, or the honeypot field was filled  |
+| "Form is temporarily unavailable" | `SUPABASE_SERVICE_ROLE_KEY` missing, `FORM_TOKEN_SECRET` missing, or site key set without `RECAPTCHA_SECRET` |
+| "Verification failed"           | Secret mismatch, hostname or action mismatch, or the domain is not on the reCAPTCHA key |
+| "Please wait a moment and try again." | The form token is younger than 2 seconds |
+| "Refresh the page and try again." | The form token is missing, tampered, or older than 12 hours |
+| No row in `submissions`         | Migration not applied, a honeypot was filled, or a keyword, token, disposable domain, or link-density rule matched |
 | Row saved, no inbox mail        | One of `SENDGRID_API_KEY`, `NOTIFY_TO`, or `FROM_EMAIL` is unset, or `FROM_EMAIL` is not a verified SendGrid sender. Host logs say `SendGrid notification failed` |
-| Public email or a listed keyword or token reaches `/thank-you` | Expected. The row is stored with `payload.blocked` of `public-email`, `spam-keyword`, or `spam-token`. The visitor is not emailed, and `NOTIFY_TO` is not |
+| Public email reaches `/thank-you` | Expected. The row is stored with `payload.blocked` of `public-email`. The visitor is not emailed, and `NOTIFY_TO` is not |
+| Keyword, token, disposable domain, or several links reach `/thank-you` with no row | Expected. The handler logs `form-spam` and stores nothing |
+| Visitor confirmation missing on an accepted lead | reCAPTCHA score was under `0.7`. Staff mail is still sent |
 | Spam row saved, no `SPAM:` mail | `NOTIFY_BCC` is unset, lists only `NOTIFY_TO`, or `SENDGRID_API_KEY` / `FROM_EMAIL` is missing. A SendGrid rejection logs `SendGrid spam failed` |
 | 500 on submit                   | Uncaught throw in the Route Handler — read the host logs  |
