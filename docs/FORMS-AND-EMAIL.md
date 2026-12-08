@@ -211,8 +211,10 @@ Add the production domain, and `localhost` while you are testing.
 - **Secret key** → `RECAPTCHA_SECRET` in the host env
 
 Verify server-side. Reject scores under `0.5` unless a project writes down a
-different threshold next to the check. Also require `hostname` to match `site.url`
-and `action` to match the form (`contact`, `quote`, or `request_a_quote`). Send
+different threshold next to the check. Also require `hostname` to match the host
+that received the submit (`localhost`, a preview host, `www`, or the apex all
+count when that is where the token was issued) or the host of `site.url`, and
+`action` to match the form (`contact`, `quote`, or `request_a_quote`). Send
 the client IP as `remoteip`. On failure, log the score, action, hostname, and
 Google error codes. Do not log the message, name, or email. A score under `0.7`
 still accepts the lead and skips the visitor confirmation. Do not ship the secret to the client.
@@ -262,7 +264,7 @@ submit also sends the staff notification. Do not log message bodies.
 | ------------------------------- | --------------------------------------------------------- |
 | Form never appears              | `formEndpoint` is still blank                            |
 | "Form is temporarily unavailable" | `SUPABASE_SERVICE_ROLE_KEY` missing, `FORM_TOKEN_SECRET` missing, or site key set without `RECAPTCHA_SECRET` |
-| "Verification failed"           | Secret mismatch, hostname or action mismatch, or the domain is not on the reCAPTCHA key |
+| "Verification failed"           | Secret mismatch, action mismatch, or the token was issued on a different host than the submit. The log line is `reCAPTCHA failed` with score, action, and hostname |
 | "Please wait a moment and try again." | The form token is younger than 2 seconds |
 | "Refresh the page and try again." | The form token is missing, tampered, or older than 12 hours |
 | No row in `submissions`         | Migration not applied, a honeypot was filled, or a keyword, token, disposable domain, or link-density rule matched |

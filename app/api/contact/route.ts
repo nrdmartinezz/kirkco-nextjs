@@ -40,7 +40,28 @@ function mailboxDomain(email: string) {
   return email.split('@')[1]?.trim().toLowerCase() ?? '';
 }
 
-async function recaptchaOk(token: string, remoteIp: string, formType: FormType) {
+function bareHost(value: string) {
+  return value.trim().toLowerCase().replace(/:\d+$/, '').replace(/^www\./, '');
+}
+
+function requestHost(request: Request) {
+  const forwarded = request.headers.get('x-forwarded-host')?.split(',')[0] ?? '';
+  return bareHost(forwarded || request.headers.get('host') || '');
+}
+
+function captchaHostOk(reported: string | undefined, requestHostname: string) {
+  if (!reported) return false;
+  const tokenHost = bareHost(reported);
+  if (!tokenHost) return false;
+  if (requestHostname && tokenHost === requestHostname) return true;
+  try {
+    return tokenHost === bareHost(new URL(site.url).hostname);
+  } catch {
+    return false;
+  }
+}
+
+async function recaptchaOk(token: string, remoteIp: string, formType: FormType, requestHostname: string) {
   const secret = process.env.RECAPTCHA_SECRET;
   if (!secret) return { status: 'missing-secret' as const };
 
@@ -66,9 +87,8 @@ async function recaptchaOk(token: string, remoteIp: string, formType: FormType) 
     return { status: 'failed' as const };
   }
 
-  const hostname = new URL(site.url).hostname;
   const scoreOk = result.success && typeof result.score === 'number' && result.score >= 0.5;
-  if (scoreOk && result.hostname === hostname && result.action === recaptchaAction(formType)) {
+  if (scoreOk && captchaHostOk(result.hostname, requestHostname) && result.action === recaptchaAction(formType)) {
     return { status: 'ok' as const, score: result.score as number };
   }
 
@@ -148,7 +168,7 @@ export async function POST(request: Request) {
 
   let score: number | undefined;
   if (site.recaptchaSiteKey) {
-    const verdict = await recaptchaOk(text(record.recaptcha, 4000), clientIp(request), formType);
+    const verdict = await recaptchaOk(text(record.recaptcha, 4000), clientIp(request), formType, requestHost(request));
     if (verdict.status === 'missing-secret') return unavailable();
     if (verdict.status === 'failed') return invalid('Verification failed');
     score = verdict.score;

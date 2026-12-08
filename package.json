@@ -27,7 +27,7 @@
     "@types/react": "^19.2.18",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.6",
-    "style-dictionary": "^5.5.2",
+    "style-dictionary": "^5.8.0",
     "typescript": "^7.0.2"
   },
   "dependencies": {
@@ -41,5 +41,11 @@
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "tailwindcss": "^4.3.3"
+  },
+  "overrides": {
+    "typescript-eslint": "8.75.0",
+    "cross-spawn": "7.1.2",
+    "qs": "6.17.1",
+    "glob": "14.0.9"
   }
 }
