@@ -5,6 +5,7 @@ import { clientIp, notifyBlockedLead, notifyLead, requestOrigin, requestPageUrl 
 import { findQuotedProduct, getProducts } from '@/lib/products';
 import { spamBlockReason } from '@/lib/spam-lists';
 import { parseQuoteCompany, parseSubmittedQuoteLines } from '@/lib/quote';
+import { parseRmaPayload } from '@/lib/rma';
 import { supabaseAdmin } from '@/lib/supabase';
 
 const maxBodyBytes = 32 * 1024;
@@ -12,6 +13,16 @@ const maxBodyBytes = 32 * 1024;
 function text(value: unknown, max: number) {
   if (typeof value !== 'string') return '';
   return value.trim().slice(0, max);
+}
+
+function rmaNotes(record: Record<string, unknown>) {
+  const payload = record.payload;
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return '';
+  const source = payload as Record<string, unknown>;
+  return ['company', 'accessories', 'signature', 'printedName', 'distributor', 'serial']
+    .map((key) => text(source[key], 5000))
+    .filter(Boolean)
+    .join('\n');
 }
 
 function quoteNotes(record: Record<string, unknown>) {
@@ -174,7 +185,8 @@ export async function POST(request: Request) {
     score = verdict.score;
   }
 
-  const blocked = spamBlockReason({ email, message, notes: quoteNotes(record) });
+  const notes = formType === 'quote' ? quoteNotes(record) : formType === 'rma' ? rmaNotes(record) : '';
+  const blocked = spamBlockReason({ email, message, notes });
   if (blocked && blocked !== 'public-email') {
     console.info(`form-spam reason=${blocked} form=${formType} domain=${mailboxDomain(email)}`);
     return NextResponse.json({ ok: true });
@@ -196,6 +208,10 @@ export async function POST(request: Request) {
       return unavailable();
     }
     if (!parsed.ok) return invalid(parsed.message);
+    payload = parsed.payload;
+  } else if (formType === 'rma') {
+    const parsed = parseRmaPayload(record.payload);
+    if (parsed.ok === false) return invalid(parsed.message);
     payload = parsed.payload;
   }
 

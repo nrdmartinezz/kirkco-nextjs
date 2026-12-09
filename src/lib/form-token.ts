@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
-export const formTypes = ['contact', 'quote', 'request-a-quote'] as const;
+export const formTypes = ['contact', 'quote', 'request-a-quote', 'rma'] as const;
 
 export type FormType = (typeof formTypes)[number];
 

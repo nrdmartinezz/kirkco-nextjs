@@ -141,6 +141,18 @@ export const resourcePages: ResourcePageContent[] = [
         cta: { label: 'Contact Us For Repair Service', href: '/contact' },
       },
       {
+        id: 'blaser-jetmix',
+        heading: 'Blaser JetMix repair and rebuild',
+        blocks: [
+          paragraph(
+            part(
+              'Kirkco is a certified Blaser repair service location. We evaluate, repair, and rebuild JetMix cutting fluid blending units at our Monroe, NC facility, then return them ready for production.',
+            ),
+          ),
+        ],
+        cta: { label: 'View Blaser JetMix service', href: '/rebuild-repair/blaser-jetmix' },
+      },
+      {
         heading: 'Rebuild Repair Program:',
         image: '/images/resources/rebuild-repair-shop.jpg',
         imageAlt: 'Kirkco repair and rebuild services',

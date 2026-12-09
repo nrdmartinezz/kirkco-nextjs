@@ -623,6 +623,43 @@ const pages: Record<string, PageFaq> = {
         "answer": "Often, yes. Repaired or replacement components perform the same as new parts at a lower cost, and a rebuild returns equipment to service with less downtime than a new purchase."
       }
     ]
+  },
+  "/rebuild-repair/blaser-jetmix": {
+    "heading": "Blaser JetMix service questions",
+    "items": [
+      {
+        "question": "Is Kirkco a certified Blaser repair service location?",
+        "answer": "Yes. Kirkco evaluates, repairs, and rebuilds JetMix cutting fluid blending units at its Monroe, NC facility."
+      },
+      {
+        "question": "What does a Blaser JetMix do?",
+        "answer": "The JetMix prepares homogeneous, finely dispersed emulsions of cutting fluid concentrate in water. Rated capacity is 1,800 L/h at 6 bar water pressure."
+      },
+      {
+        "question": "Do I need an RMA number before shipping?",
+        "answer": "Yes. Every unit returned to Kirkco for repair must have an RMA number issued by Kirkco before it ships. Units that arrive without one may be refused or delayed."
+      },
+      {
+        "question": "What does the evaluation cost?",
+        "answer": "Standard components carry a one-hour evaluation and full systems carry two hours. If the item is repairable, the evaluation charge is credited toward the repair. A non-refundable evaluation fee applies to every unit received, whether or not the repair is approved."
+      },
+      {
+        "question": "How long will the repair take?",
+        "answer": "Kirkco confirms pricing and lead time before work begins. Rebuild time and price are quoted before work begins, and no repair starts until you approve the written quote."
+      },
+      {
+        "question": "How should I clean and pack a JetMix?",
+        "answer": "Remove all fluids, concentrate, and residue, and cap or plug every open port. Use the original packaging or a sturdy box with at least 2 inches of padding. Write the RMA number on the outside and put a printed copy of the form inside. Do not ship loose hoses or accessories unless Kirkco asks for them."
+      },
+      {
+        "question": "Does Kirkco use genuine Blaser parts?",
+        "answer": "Yes. Parts outside current standards or tolerances are replaced with genuine factory parts."
+      },
+      {
+        "question": "Can I submit a warranty claim through this process?",
+        "answer": "You can mark the request as a possible warranty claim. Kirkco confirms warranty coverage after inspection."
+      }
+    ]
   }
 };
 
