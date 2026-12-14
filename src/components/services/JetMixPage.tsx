@@ -21,10 +21,12 @@ import { Heading } from '@/components/ui/Heading';
 import { Section } from '@/components/ui/Section';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { faqsFor } from '@/content/faqs/pages';
-import { site } from '@/config/site';
 
 const pageHref = '/rebuild-repair/blaser-jetmix';
 const rmaHref = '#rma';
+const servicePhone = '704-225-8876';
+const servicePhoneHref = '+17042258876';
+const serviceEmail = 'JetMixRepair@kirkcocorp.com';
 
 const symptoms = [
   {
@@ -104,7 +106,7 @@ const services = [
 const steps = [
   {
     title: 'Submit the RMA form',
-    body: 'Use the form below, call 800.828.7234, or email sales@kirkcocorp.com. Choose Blaser JetMix or Mini JetMix, and include the serial number if you have it. Kirkco assigns an RMA number when you submit.',
+    body: 'Use the form below, call 704-225-8876, or email JetMixRepair@kirkcocorp.com. Choose Blaser JetMix or Mini JetMix, and include the serial number if you have it. Kirkco assigns an RMA number when you submit.',
   },
   {
     title: 'Complete the RMA Return Form',
@@ -497,9 +499,13 @@ export function JetMixPage() {
                   <br />
                   Monroe, NC 28110
                 </p>
-                <a href="tel:+17042258876" className="text-brand-700 mt-3 inline-flex items-center gap-2 text-[13px]">
+                <a href={`tel:${servicePhoneHref}`} className="text-brand-700 mt-3 inline-flex items-center gap-2 text-[13px]">
                   <Phone className="h-3.5 w-3.5" aria-hidden />
-                  704.225.8876
+                  {servicePhone}
+                </a>
+                <a href={`mailto:${serviceEmail}`} className="text-brand-700 mt-2 inline-flex items-center gap-2 text-[13px]">
+                  <Mail className="h-3.5 w-3.5" aria-hidden />
+                  {serviceEmail}
                 </a>
                 <p className="text-ink-muted mt-2 flex gap-2 text-xs">
                   <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -542,15 +548,15 @@ export function JetMixPage() {
               </div>
               <ul className="mt-6 space-y-3 text-sm">
                 <li>
-                  <a href={`tel:${site.business.phoneHref}`} className="text-brand-700 inline-flex items-center gap-2 font-semibold">
+                  <a href={`tel:${servicePhoneHref}`} className="text-brand-700 inline-flex items-center gap-2 font-semibold">
                     <Phone className="h-4 w-4" aria-hidden />
-                    {site.business.phone}
+                    {servicePhone}
                   </a>
                 </li>
                 <li>
-                  <a href={`mailto:${site.business.email}`} className="text-brand-700 inline-flex items-center gap-2 font-semibold">
+                  <a href={`mailto:${serviceEmail}`} className="text-brand-700 inline-flex items-center gap-2 font-semibold">
                     <Mail className="h-4 w-4" aria-hidden />
-                    {site.business.email}
+                    {serviceEmail}
                   </a>
                 </li>
                 <li className="text-ink-muted flex items-center gap-2">
@@ -611,9 +617,9 @@ export function JetMixPage() {
               Request an RMA
               <ArrowRight className="h-4 w-4" aria-hidden />
             </Button>
-            <Button href={`tel:${site.business.phoneHref}`} variant="inverse" className="border border-white/45 bg-white/5 text-white hover:bg-white/10">
+            <Button href={`tel:${servicePhoneHref}`} variant="inverse" className="border border-white/45 bg-white/5 text-white hover:bg-white/10">
               <Phone className="h-4 w-4" aria-hidden />
-              {site.business.phone}
+              {servicePhone}
             </Button>
           </div>
           <p className="text-neutral-400 mt-6 text-xs">
