@@ -23,6 +23,11 @@ const nextConfig = {
     const rules = [
       { source: '/contact-us', destination: '/contact', permanent: true },
       { source: '/request-a-quote', destination: '/quote', permanent: true },
+      {
+        source: '/documents/blaser-jetmix-rma-return-form.pdf',
+        destination: '/rebuild-repair/blaser-jetmix#rma',
+        permanent: true,
+      },
     ];
     for (const product of products) {
       for (const variant of product.variants ?? []) {

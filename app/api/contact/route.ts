@@ -5,7 +5,7 @@ import { clientIp, notifyBlockedLead, notifyLead, requestOrigin, requestPageUrl 
 import { findQuotedProduct, getProducts } from '@/lib/products';
 import { spamBlockReason } from '@/lib/spam-lists';
 import { parseQuoteCompany, parseSubmittedQuoteLines } from '@/lib/quote';
-import { parseRmaPayload } from '@/lib/rma';
+import { createRmaNumber, parseRmaPayload } from '@/lib/rma';
 import { supabaseAdmin } from '@/lib/supabase';
 
 const maxBodyBytes = 32 * 1024;
@@ -193,6 +193,7 @@ export async function POST(request: Request) {
   }
 
   let payload: Record<string, unknown> = {};
+  let rmaNumber = '';
   if (blocked) {
     const submitted = record.payload;
     const raw =
@@ -212,7 +213,8 @@ export async function POST(request: Request) {
   } else if (formType === 'rma') {
     const parsed = parseRmaPayload(record.payload);
     if (parsed.ok === false) return invalid(parsed.message);
-    payload = parsed.payload;
+    rmaNumber = createRmaNumber();
+    payload = { ...parsed.payload, rmaNumber };
   }
 
   let supabase;
@@ -256,5 +258,5 @@ export async function POST(request: Request) {
 
   await notifyLead(lead);
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json(rmaNumber ? { ok: true, rma: rmaNumber } : { ok: true });
 }

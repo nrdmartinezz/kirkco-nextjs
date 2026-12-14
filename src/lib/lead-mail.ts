@@ -176,16 +176,22 @@ function addressLine(value: unknown) {
   return formatRmaAddress({ street, city, state: state as RmaPayload['billing']['state'], zip });
 }
 
+function rmaNumberFrom(payload: Record<string, unknown>) {
+  return typeof payload.rmaNumber === 'string' ? payload.rmaNumber.trim() : '';
+}
+
 function rmaDetailLines(payload: Record<string, unknown>) {
   const yesNo = (value: unknown) => (value === true ? 'Yes' : 'No');
   const textValue = (key: string) => (typeof payload[key] === 'string' ? payload[key].trim() : '');
+  const rmaNumber = rmaNumberFrom(payload);
   return [
+    ...(rmaNumber ? [`RMA number: ${rmaNumber}`] : []),
     `Billing address: ${addressLine(payload.billing)}`,
     `Return ship-to: ${payload.shipTo == null ? 'Same as billing' : addressLine(payload.shipTo)}`,
     `Purchase order: ${textValue('po') || 'None'}`,
     `Distributor: ${textValue('distributor') || 'None'}`,
     `Model: ${textValue('model')}`,
-    `Serial number: ${textValue('serial')}`,
+    `Serial number: ${textValue('serial') || 'Not provided'}`,
     `Quantity: ${typeof payload.quantity === 'number' ? payload.quantity : ''}`,
     `Approximate date purchased: ${textValue('purchased') || 'Not provided'}`,
     `Accessories: ${textValue('accessories') || 'None listed'}`,
@@ -291,7 +297,7 @@ function htmlBody(lead: LeadNotice, stamp: { date: string; time: string; year: s
     lead.formType === 'contact'
       ? `Contact from ${who}.`
       : lead.formType === 'rma'
-        ? `RMA request from ${who}.`
+        ? `RMA ${rmaNumberFrom(lead.payload) || 'request'} from ${who}.`
         : `Quote request from ${who}.`;
 
   const location = quote?.address
@@ -349,7 +355,10 @@ function receivedLabel(formType: FormType) {
 
 function confirmationSubject(lead: LeadNotice) {
   if (lead.formType === 'contact') return 'We received your message';
-  if (lead.formType === 'rma') return 'We received your RMA request';
+  if (lead.formType === 'rma') {
+    const rmaNumber = rmaNumberFrom(lead.payload);
+    return rmaNumber ? `Your RMA number is ${rmaNumber}` : 'We received your RMA request';
+  }
   return 'We received your quote request';
 }
 
@@ -370,7 +379,8 @@ function confirmationRecap(lead: LeadNotice) {
     }
   }
   if (lead.formType === 'rma') {
-    lines.push('This prepares your RMA request. It does not issue an RMA number.');
+    const rmaNumber = rmaNumberFrom(lead.payload);
+    if (rmaNumber) lines.push(`Your RMA number is ${rmaNumber}. Write it on the outside of the box.`);
     lines.push(...rmaDetailLines(lead.payload));
   }
   if (lead.message.trim()) lines.push('', 'Your message:', lead.message.trim());
@@ -419,7 +429,10 @@ function confirmationHtml(lead: LeadNotice, stamp: { date: string; time: string;
 function subjectFor(lead: LeadNotice) {
   const { who } = leadDetails(lead);
   if (lead.formType === 'contact') return `Contact from ${who}`;
-  if (lead.formType === 'rma') return `RMA request from ${who}`;
+  if (lead.formType === 'rma') {
+    const rmaNumber = rmaNumberFrom(lead.payload);
+    return rmaNumber ? `RMA ${rmaNumber} from ${who}` : `RMA request from ${who}`;
+  }
   return `Quote Request from ${who}`;
 }
 

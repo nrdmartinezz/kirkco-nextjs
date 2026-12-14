@@ -4,13 +4,42 @@ export const rmaShippingMethods = ['Ground', '2nd Day', 'Next Day', 'Customer pi
 
 export type RmaShippingMethod = (typeof rmaShippingMethods)[number];
 
+export const rmaModels = ['Blaser JetMix', 'Mini JetMix'] as const;
+
+export type RmaModel = (typeof rmaModels)[number];
+
+const rmaNumberAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const rmaNumberPattern = /^RMA-\d{8}-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}$/;
+
+export function isRmaModel(value: string): value is RmaModel {
+  return rmaModels.some((model) => model === value);
+}
+
+export function isRmaNumber(value: string) {
+  return rmaNumberPattern.test(value);
+}
+
+export function createRmaNumber(now = new Date()) {
+  const day = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/New_York',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  })
+    .format(now)
+    .replaceAll('-', '');
+  const bytes = crypto.getRandomValues(new Uint8Array(4));
+  const suffix = Array.from(bytes, (byte) => rmaNumberAlphabet[byte % rmaNumberAlphabet.length]).join('');
+  return `RMA-${day}-${suffix}`;
+}
+
 export type RmaPayload = {
   company: string;
   billing: UsAddress;
   shipTo: UsAddress | null;
   po: string;
   distributor: string;
-  model: string;
+  model: RmaModel;
   serial: string;
   quantity: number;
   purchased: string;
@@ -49,8 +78,8 @@ export function parseRmaPayload(value: unknown): { ok: true; payload: RmaPayload
   const printedName = text(record, 'printedName', 200);
   const date = text(record, 'date', 10);
 
-  if (!company || !model || !serial || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
-    return { ok: false, message: 'Check the contact and unit details.' };
+  if (!company || !isRmaModel(model) || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
+    return { ok: false, message: 'Choose Blaser JetMix or Mini JetMix, and a quantity from 1 to 99.' };
   }
   if (!isShippingMethod(shippingMethod)) {
     return { ok: false, message: 'Choose a return shipping method.' };

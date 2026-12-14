@@ -10,7 +10,6 @@ export function useFormToken(formType: string, active: boolean) {
     if (!active) return;
 
     let cancelled = false;
-    setFailure(null);
     fetch(`/api/form-token?form=${encodeURIComponent(formType)}`, { cache: 'no-store' })
       .then(async (response) => {
         const payload = (await response.json().catch(() => null)) as { token?: string; message?: string } | null;
@@ -21,6 +20,7 @@ export function useFormToken(formType: string, active: boolean) {
           return;
         }
         setToken(payload.token);
+        setFailure(null);
       })
       .catch(() => {
         if (!cancelled) {

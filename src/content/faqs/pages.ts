@@ -637,7 +637,7 @@ const pages: Record<string, PageFaq> = {
       },
       {
         "question": "Do I need an RMA number before shipping?",
-        "answer": "Yes. Every unit returned to Kirkco for repair must have an RMA number issued by Kirkco before it ships. Units that arrive without one may be refused or delayed."
+        "answer": "Yes. The form issues an RMA number when you submit. Write that number on the shipment before it leaves. Units that arrive without one may be refused or delayed."
       },
       {
         "question": "What does the evaluation cost?",

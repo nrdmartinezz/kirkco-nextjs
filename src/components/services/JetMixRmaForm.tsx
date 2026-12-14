@@ -8,7 +8,7 @@ import { formTokenError, useFormToken } from '@/components/forms/useFormToken';
 import { Button } from '@/components/ui/Button';
 import { site } from '@/config/site';
 import { recaptchaToken } from '@/lib/recaptcha';
-import { rmaShippingMethods, type RmaShippingMethod } from '@/lib/rma';
+import { isRmaModel, isRmaNumber, rmaModels, rmaShippingMethods, type RmaModel, type RmaShippingMethod } from '@/lib/rma';
 import { isUsZip, parseOptionalUsAddress, parseRequiredUsAddress, US_STATES } from '@/lib/us-address';
 
 const fieldClass =
@@ -26,7 +26,7 @@ type Draft = {
   shipTo: AddressDraft;
   po: string;
   distributor: string;
-  model: string;
+  model: RmaModel;
   serial: string;
   quantity: string;
   purchased: string;
@@ -252,8 +252,8 @@ export function JetMixRmaForm() {
     const shipTo = parseOptionalUsAddress(draft.shipTo);
     if (shipTo.ok === false) return shipTo.message;
     const quantity = Number(draft.quantity);
-    if (!draft.model.trim() || !draft.serial.trim() || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
-      return 'Enter the model, serial number, and a quantity from 1 to 99.';
+    if (!isRmaModel(draft.model) || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
+      return 'Choose Blaser JetMix or Mini JetMix, and a quantity from 1 to 99.';
     }
     return null;
   }
@@ -339,13 +339,14 @@ export function JetMixRmaForm() {
           department: data.get('department'),
         }),
       });
-      const payload = (await response.json().catch(() => null)) as { ok?: boolean; message?: string } | null;
+      const payload = (await response.json().catch(() => null)) as { ok?: boolean; message?: string; rma?: string } | null;
       if (!response.ok || !payload?.ok) {
         setError(payload?.message ?? 'Something went wrong. Please try again.');
         setPending(false);
         return;
       }
-      router.push('/thank-you');
+      const rma = payload.rma && isRmaNumber(payload.rma) ? payload.rma : '';
+      router.push(rma ? `/thank-you?rma=${encodeURIComponent(rma)}` : '/thank-you');
     } catch {
       setError('Something went wrong. Please try again.');
       setPending(false);
@@ -430,13 +431,38 @@ export function JetMixRmaForm() {
               <input value={draft.distributor} onChange={(event) => patch({ distributor: event.target.value })} className={fieldClass} />
               <span className="text-ink-muted mt-1 block text-xs font-normal">If the unit was purchased through one.</span>
             </label>
+            <fieldset className="sm:col-span-2">
+              <legend className={labelClass}>
+                Equipment type / model<span className="text-brand-500 ml-0.5">*</span>
+              </legend>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                {rmaModels.map((model) => {
+                  const selected = draft.model === model;
+                  return (
+                    <label
+                      key={model}
+                      className={`flex cursor-pointer items-center gap-2.5 rounded-lg border p-3 ${
+                        selected ? 'border-brand-300 bg-brand-50' : 'border-line-base hover:border-brand-200 bg-white'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="model"
+                        value={model}
+                        checked={selected}
+                        onChange={() => patch({ model })}
+                        className="accent-brand-500 h-4 w-4 shrink-0"
+                      />
+                      <span className="text-ink-base text-[13px] font-medium">{model}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
             <label className={labelClass}>
-              Equipment type / model<span className="text-brand-500 ml-0.5">*</span>
-              <input required value={draft.model} onChange={(event) => patch({ model: event.target.value })} className={fieldClass} />
-            </label>
-            <label className={labelClass}>
-              Serial number<span className="text-brand-500 ml-0.5">*</span>
-              <input required value={draft.serial} onChange={(event) => patch({ serial: event.target.value })} className={fieldClass} />
+              Serial number
+              <input value={draft.serial} onChange={(event) => patch({ serial: event.target.value })} className={fieldClass} />
+              <span className="text-ink-muted mt-1 block text-xs font-normal">Leave blank if the serial number is not available.</span>
             </label>
             <label className={labelClass}>
               Quantity returned<span className="text-brand-500 ml-0.5">*</span>
@@ -550,7 +576,7 @@ export function JetMixRmaForm() {
             <Recap title="Unit" onEdit={() => editStep(0)}>
               <dl className="divide-line-base divide-y px-4 py-1">
                 <Row label="Model" value={draft.model} />
-                <Row label="Serial number" value={draft.serial} />
+                <Row label="Serial number" value={draft.serial.trim() || 'Not provided'} />
                 <Row label="Quantity" value={draft.quantity} />
               </dl>
             </Recap>
@@ -614,7 +640,7 @@ export function JetMixRmaForm() {
               </label>
             </div>
             <p className="text-ink-muted text-[11.5px] leading-relaxed">
-              Submitting this form prepares your RMA request. It does not issue an RMA number. Kirkco Service confirms the RMA and the evaluation fee by email.
+              Submitting this form issues your RMA number. Write that number on the box. Kirkco Service confirms the evaluation and the fee by email.
             </p>
           </div>
         )}

@@ -5,7 +5,6 @@ import {
   ArrowRight,
   Check,
   Clock,
-  Download,
   Droplets,
   Gauge,
   Info,
@@ -26,8 +25,6 @@ import { site } from '@/config/site';
 
 const pageHref = '/rebuild-repair/blaser-jetmix';
 const rmaHref = '#rma';
-const paperForm = '/documents/blaser-jetmix-rma-return-form.pdf';
-const paperNote = 'The blank form file is still outstanding.';
 
 const symptoms = [
   {
@@ -106,12 +103,12 @@ const services = [
 
 const steps = [
   {
-    title: 'Request an RMA number',
-    body: 'Use the form below, call 800.828.7234, or email sales@kirkcocorp.com. Include the model and serial number. Kirkco issues the RMA, usually within one business day.',
+    title: 'Submit the RMA form',
+    body: 'Use the form below, call 800.828.7234, or email sales@kirkcocorp.com. Choose Blaser JetMix or Mini JetMix, and include the serial number if you have it. Kirkco assigns an RMA number when you submit.',
   },
   {
     title: 'Complete the RMA Return Form',
-    body: 'Fill in every field and describe the problem as specifically as you can. A precise description shortens evaluation time.',
+    body: 'Describe the problem as specifically as you can. A precise description shortens evaluation time.',
   },
   {
     title: 'Clean and drain the unit',
@@ -123,7 +120,7 @@ const steps = [
   },
   {
     title: 'Label the box',
-    body: 'Write the RMA number on the outside and put a printed copy of the form inside.',
+    body: 'Write the RMA number from your confirmation on the outside and put a printed copy of the form inside.',
   },
   {
     title: 'Ship freight prepaid',
@@ -132,7 +129,8 @@ const steps = [
 ];
 
 const ready = [
-  'The unit model and serial number',
+  'Blaser JetMix or Mini JetMix',
+  'The serial number, if you have it',
   'A description of what the unit is doing',
   'Your billing and return ship-to addresses',
   'A purchase order number, if your company requires one',
@@ -149,7 +147,7 @@ const stats = [
   { value: 'Certified', label: 'Blaser repair service location' },
   { value: '1,800 L/h', label: 'Rated capacity at 6 bar' },
   { value: 'OEM standard', label: 'Rebuilds to factory specifications' },
-  { value: '1 business day', label: 'Typical RMA response' },
+  { value: 'On submit', label: 'RMA number issued' },
 ];
 
 function Eyebrow({ children }: { children: string }) {
@@ -161,9 +159,10 @@ function Eyebrow({ children }: { children: string }) {
   );
 }
 
-function BlaserLogo() {
+function BlaserLogo({ width = 103.244 }: { width?: number }) {
+  const height = (width * 29.3687) / 103.244;
   return (
-    <img src="/images/services/blaser-logo.svg" alt="Blaser Swisslube" width={103.244} height={29.3687} />
+    <Image src="/images/services/blaser-logo.svg" alt="Blaser Swisslube" width={width} height={height} unoptimized />
   );
 }
 
@@ -180,7 +179,7 @@ export function JetMixPage() {
           { name: 'Blaser JetMix', href: pageHref },
         ]}
         service={{
-          name: 'Blaser JetMix repair and rebuild',
+          name: 'Blaser JetMix Repair / Rebuild',
           description:
             'Kirkco evaluates, repairs, and rebuilds Blaser JetMix cutting fluid blending units at its Monroe, NC facility.',
           url: pageHref,
@@ -228,7 +227,7 @@ export function JetMixPage() {
           <div className="mt-10 flex flex-col items-start gap-10 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-xl">
               <Heading level={1} size="display" balance={false} className="text-white">
-                Blaser JetMix repair and rebuild
+                Blaser JetMix Repair / Rebuild
               </Heading>
               <p className="mt-4 max-w-xl text-[17px] leading-7 text-slate-200">
                 Kirkco is a certified Blaser repair service location. We evaluate, repair, and rebuild JetMix cutting fluid blending units at our Monroe, NC facility, then return them ready for production.
@@ -244,7 +243,7 @@ export function JetMixPage() {
                 </Button>
               </div>
               <ul className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[13px] text-slate-200">
-                {['RMA in one business day', 'Genuine Blaser parts', 'Written service report'].map((item) => (
+                {['RMA issued when you submit', 'Genuine Blaser parts', 'Written service report'].map((item) => (
                   <li key={item} className="flex items-center gap-2">
                     <span className="bg-brand-500/20 flex h-4 w-4 items-center justify-center rounded-full">
                       <Check className="text-brand-300 h-2.5 w-2.5" aria-hidden />
@@ -255,13 +254,13 @@ export function JetMixPage() {
               </ul>
             </div>
             <div className="border-white/15 relative flex h-[210px] w-[210px] shrink-0 flex-col items-center justify-center rounded-full border bg-[#0d2244]/80 text-center shadow-[inset_0_0_0_2px_rgba(255,255,255,0.16)]">
-              <BlaserLogo />
+              <BlaserLogo width={160} />
               <span className="mt-4 h-px w-10 bg-white/30" aria-hidden />
               <p className="mt-3 text-[10px] font-bold tracking-[0.18em] text-[#b8d5ff]">CERTIFIED</p>
               <p className="mt-1 text-lg leading-tight font-bold">
                 Repair
                 <br />
-                location
+                Location
               </p>
             </div>
           </div>
@@ -492,7 +491,7 @@ export function JetMixPage() {
                 <p className="text-brand-700 text-[11px] font-bold tracking-[0.12em] uppercase">Ship to</p>
                 <p className="mt-3 font-bold">Kirkco Corporation</p>
                 <p className="text-ink-muted mt-1 text-sm leading-relaxed">
-                  Attn: Jet Mix Service Dept. / RMA # ____________
+                  Attn: Jet Mix Service Dept. / RMA number from your confirmation
                   <br />
                   2213 Stafford Street Ext.
                   <br />
@@ -506,14 +505,13 @@ export function JetMixPage() {
                   <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
                   Receiving hours and dock instructions are confirmed with your RMA.
                 </p>
-                <a
-                  href={paperForm}
-                  className="border-line-base text-brand-700 mt-4 flex items-center justify-center gap-2 rounded-md border px-4 py-3 text-[13px]"
+                <Link
+                  href={rmaHref}
+                  className="border-line-base text-brand-700 mt-4 flex items-center justify-center gap-2 rounded-md border px-4 py-3 text-[13px] font-semibold"
                 >
-                  <Download className="h-4 w-4" aria-hidden />
-                  Download blank RMA Return Form (PDF)
-                </a>
-                <p className="text-ink-muted mt-2 text-xs">{paperNote}</p>
+                  Use the RMA form on this page
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                </Link>
               </div>
             </div>
           </div>
@@ -529,7 +527,7 @@ export function JetMixPage() {
                 Request an RMA number
               </Heading>
               <p className="text-ink-muted mt-3">
-                Tell us what the unit is doing and how you want it returned. Kirkco Service reviews the request and confirms your RMA number by email, usually within one business day.
+                Tell us what the unit is doing and how you want it returned. Kirkco assigns your RMA number when you submit, then confirms the evaluation by email.
               </p>
               <div className="bg-brand-50 mt-6 rounded-2xl p-5">
                 <p className="text-brand-700 text-[11px] font-bold tracking-[0.12em] uppercase">Have this ready</p>
@@ -557,18 +555,13 @@ export function JetMixPage() {
                 </li>
                 <li className="text-ink-muted flex items-center gap-2">
                   <Clock className="h-4 w-4" aria-hidden />
-                  RMA issued in about one business day
+                  RMA number issued when you submit
                 </li>
               </ul>
               <p className="border-line-base text-ink-muted mt-6 flex gap-3 rounded-xl border p-4 text-sm leading-relaxed">
                 <Info className="text-brand-500 mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-                Submitting this form prepares your RMA request. It does not issue an RMA number. Kirkco confirms the RMA and the evaluation fee by email.
+                This form is the RMA return form. Submitting it issues your RMA number. Write that number on the box. Kirkco confirms the evaluation and the fee by email.
               </p>
-              <a href={paperForm} className="text-brand-700 mt-5 inline-flex items-center gap-2 text-sm font-semibold">
-                <Download className="h-4 w-4" aria-hidden />
-                Prefer paper? Download the blank RMA Return Form
-              </a>
-              <p className="text-ink-muted mt-1 text-xs">{paperNote}</p>
             </div>
             <JetMixRmaForm />
           </div>
@@ -611,7 +604,7 @@ export function JetMixPage() {
             Get your JetMix back to a stable mix
           </Heading>
           <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-slate-300">
-            Request an RMA and Kirkco Service will confirm your number, usually within one business day. We handle the evaluation, the quote, and the return shipment.
+            Submit the form and Kirkco assigns your RMA number. We confirm the evaluation, the quote, and the return shipment by email.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Button href={rmaHref}>
