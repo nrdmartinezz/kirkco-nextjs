@@ -183,10 +183,13 @@ export async function EquipmentOptionsPage({ categories }: { categories: Product
                   Need a Custom Material Processing or Dispensing System?
                 </Heading>
                 <p className="mt-4 max-w-3xl leading-relaxed text-[#96a9c1]">
-                  Kirkco supports confidential engineering discussions under NDA. Do not submit protected customer
-                  drawings, formulations, or confidential machine details through a public form until an approved NDA
-                  and secure information path are in place.
+                  Kirkco supports confidential engineering discussions under NDA.
                 </p>
+                <ol className="mt-3 max-w-3xl list-decimal space-y-1 pl-5 leading-relaxed text-[#96a9c1]">
+                  <li>Talk with us first.</li>
+                  <li>Sign an NDA.</li>
+                  <li>Then share drawings, formulations, and machine details.</li>
+                </ol>
                 <div className="mt-6 flex flex-wrap gap-3">
                   <Button href="/quote" className="rounded-full">
                     Request a quote

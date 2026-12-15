@@ -3,6 +3,8 @@ export const heroSystems = [
   { label: 'Polyurethane Foam Systems', href: '/equipment-options/polyurethane-processing-equipment' },
   { label: 'Lubrication Metering Systems', href: '/equipment-options/lubrication' },
   { label: 'Composite Application Systems', href: '/equipment-options/composites' },
+  { label: 'Paint & Coatings', href: '/equipment-options/paint-coatings' },
+  { label: 'Process Control', href: '/equipment-options/process-control' },
 ];
 
 export const featuredIndustries = [

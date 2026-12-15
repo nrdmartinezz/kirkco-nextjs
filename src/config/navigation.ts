@@ -187,14 +187,14 @@ export const navigation: NavigationConfig = {
       },
     },
     {
-      label: 'Support',
+      label: 'Services & Support',
       panel: {
         kind: 'links',
         links: [
-          { label: 'ABNOX Products & Parts', href: '/abnox' },
-          { label: 'Walther Systemtechnik Products & Parts', href: '/walther' },
-          { label: 'Contact Us', href: '/contact-us' },
-          { label: 'Request a Quote', href: '/quote' },
+          { label: 'Rebuild & Repair', href: '/rebuild-repair' },
+          { label: 'Training & Education', href: '/training-education' },
+          { label: 'In-Field Installation', href: '/in-field-installation' },
+          { label: 'Contact', href: '/contact' },
         ],
       },
     },

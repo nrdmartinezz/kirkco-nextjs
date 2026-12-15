@@ -197,7 +197,7 @@ export const resourcePages: ResourcePageContent[] = [
             ],
           },
           {
-            heading: 'Certified System Rebuild from ground up',
+            heading: 'Equipment Reconditioning',
             blocks: [
               paragraph(
                 part(

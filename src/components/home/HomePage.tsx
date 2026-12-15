@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, Boxes, Droplets, Gauge, Layers, Mail, Phone } from 'lucide-react';
+import { ArrowRight, Boxes, Droplets, Gauge, Layers, Mail, Paintbrush, Phone, SlidersHorizontal } from 'lucide-react';
 import { site } from '@/config/site';
 import { Button } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
@@ -10,7 +10,7 @@ import { Section } from '@/components/ui/Section';
 import { heroSystems, productBands, proofPoints, systemCards } from './content';
 import { IndustriesCarousel } from './IndustriesCarousel';
 
-const heroIcons = [Droplets, Layers, Gauge, Boxes];
+const heroIcons = [Droplets, Layers, Gauge, Boxes, Paintbrush, SlidersHorizontal];
 
 export function HomePage() {
   return (
@@ -37,7 +37,7 @@ export function HomePage() {
               Talk to an Engineer
             </Button>
           </div>
-          <ul className="grid w-full gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <ul className="grid w-full gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {heroSystems.map((item, index) => {
               const Icon = heroIcons[index] ?? Droplets;
               return (

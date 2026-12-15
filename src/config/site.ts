@@ -139,7 +139,7 @@ export const site: SiteConfig = {
   recaptchaSiteKey: '6Leg1RkuAAAAAPvKpvYAs2LMXDBnGAXpo7i1uYOd',
 
   analytics: {
-    ga4: '',
+    ga4: 'G-C8KRKN3NY8',
     gtm: '',
     metaPixel: '',
     bingUet: '',

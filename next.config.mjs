@@ -2,6 +2,7 @@ import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { legacyRedirects } from './src/lib/legacy-redirects.mjs';
 
 // Vercel runs `next build` directly, which skips the npm `prebuild` script.
 // theme.css is gitignored, so generate it before Turbopack resolves the import.
@@ -29,6 +30,7 @@ const nextConfig = {
         permanent: true,
       },
     ];
+    rules.push(...legacyRedirects());
     for (const product of products) {
       for (const variant of product.variants ?? []) {
         if (variant.slug === product.slug) continue;
