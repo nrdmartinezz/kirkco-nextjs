@@ -5,12 +5,18 @@ import { useEffect, useState } from 'react';
 export function useFormToken(formType: string, active: boolean) {
   const [token, setToken] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const requestId = active ? formType : '';
+  const [loadedId, setLoadedId] = useState(requestId);
+
+  if (loadedId !== requestId) {
+    setLoadedId(requestId);
+    setFailure(null);
+  }
 
   useEffect(() => {
     if (!active) return;
 
     let cancelled = false;
-    setFailure(null);
     fetch(`/api/form-token?form=${encodeURIComponent(formType)}`, { cache: 'no-store' })
       .then(async (response) => {
         const payload = (await response.json().catch(() => null)) as { token?: string; message?: string } | null;

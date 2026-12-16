@@ -82,6 +82,8 @@ export interface SiteConfig {
   recaptchaSiteKey: string;
 
   analytics: {
+    /** LogDash website ID. First-party script at logdash-east.webpro.com. */
+    logdash: string;
     ga4: string;
     gtm: string;
     metaPixel: string;
@@ -139,6 +141,7 @@ export const site: SiteConfig = {
   recaptchaSiteKey: '6Leg1RkuAAAAAPvKpvYAs2LMXDBnGAXpo7i1uYOd',
 
   analytics: {
+    logdash: '2690659d-031d-4a26-9753-f555e282e373',
     ga4: '',
     gtm: '',
     metaPixel: '',
