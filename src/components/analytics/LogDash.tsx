@@ -10,10 +10,17 @@ export function LogDash() {
   if (!websiteId) return null;
 
   return (
-    <Script
-      src="https://logdash-east.webpro.com/script.js"
-      strategy="afterInteractive"
-      data-website-id={websiteId}
-    />
+    <>
+      <Script
+        src="https://logdash-east.webpro.com/script.js"
+        strategy="afterInteractive"
+        data-website-id={websiteId}
+      />
+      <Script
+        src="https://logdash-east.webpro.com/recorder.js"
+        strategy="afterInteractive"
+        data-website-id={websiteId}
+      />
+    </>
   );
 }
