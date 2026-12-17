@@ -39,6 +39,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   remember(paths, '/contact');
   remember(paths, '/about-us');
   remember(paths, '/equipment-options');
+  remember(paths, '/rebuild-repair/blaser-jetmix');
   remember(paths, degassingHref);
 
   for (const href of Object.keys(stubTitles())) remember(paths, href);

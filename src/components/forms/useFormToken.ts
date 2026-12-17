@@ -27,6 +27,7 @@ export function useFormToken(formType: string, active: boolean) {
           return;
         }
         setToken(payload.token);
+        setFailure(null);
       })
       .catch(() => {
         if (!cancelled) {

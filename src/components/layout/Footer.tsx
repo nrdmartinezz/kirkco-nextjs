@@ -2,7 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Mail, Phone } from 'lucide-react';
 import { navigation } from '@/config/navigation';
-import { site } from '@/config/site';
+import { formattedAddress, site } from '@/config/site';
 import { Container } from '@/components/ui/Container';
 
 export function Footer() {
@@ -30,6 +30,7 @@ export function Footer() {
               <Mail className="size-4" aria-hidden="true" />
               {site.business.email}
             </a>
+            <p className="text-sm text-neutral-300">{formattedAddress}</p>
           </div>
 
           {navigation.footer.map((group) => (
